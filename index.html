@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fluxo de Prospecção — Swimlane</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#f4f3f0;
+  --bg2:#eceae5;
+  --white:#ffffff;
+  --ink:#1a1917;
+  --ink2:#4a4845;
+  --ink3:#8a8784;
+  --border:#d8d5cf;
+
+  /* Blip */
+  --blip:#00c07f;
+  --blip-mid:#e6f9f2;
+  --blip-light:#f0fbf7;
+  --blip-dark:#007a52;
+
+  /* Salesforce */
+  --sf:#0070d2;
+  --sf-mid:#e6f1fb;
+  --sf-light:#f0f6fd;
+  --sf-dark:#004d99;
+
+  /* SAP */
+  --sap:#f5a623;
+  --sap-mid:#fef4e0;
+  --sap-light:#fffaf0;
+
+  /* IA */
+  --ia:#7c5af0;
+  --ia-mid:#f0edfe;
+  --ia-light:#f7f5ff;
+
+  /* Status */
+  --green:#22c55e;
+  --green-light:#f0fdf4;
+  --red:#ef4444;
+  --red-light:#fef2f2;
+  --amber:#f59e0b;
+  --amber-light:#fffbeb;
+
+  --font:'Sora',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+
+  --col: 180px;
+  --gap: 32px;
+  --step: 96px;
+}
+
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--ink);
+  min-height:100vh;
+}
+
+/* ── HEADER ── */
+header{
+  background:var(--white);
+  border-bottom:1px solid var(--border);
+  padding:28px 40px 20px;
+  position:sticky;top:0;z-index:200;
+}
+.hrow{display:flex;align-items:baseline;gap:16px;margin-bottom:10px;flex-wrap:wrap}
+h1{font-size:22px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.htag{
+  font-family:var(--mono);font-size:10px;
+  background:var(--ink);color:var(--white);
+  padding:3px 8px;border-radius:4px;
+  letter-spacing:.06em;text-transform:uppercase
+}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:11px;font-family:var(--mono);
+  padding:4px 10px;border-radius:100px;border:1px solid;
+  white-space:nowrap
+}
+.pill-blip {color:var(--blip-dark);border-color:var(--blip);background:var(--blip-mid)}
+.pill-sf   {color:var(--sf-dark);  border-color:var(--sf);  background:var(--sf-mid)}
+.pill-ia   {color:#4b2ea8;         border-color:var(--ia);  background:var(--ia-mid)}
+.pill-sap  {color:#8a5800;         border-color:var(--sap); background:var(--sap-mid)}
+.pill-par  {color:#555;            border-color:#bbb;       background:#f5f5f5}
+
+/* ── SCROLL WRAPPER ── */
+.scroll-outer{
+  overflow-x:auto;
+  padding:32px 40px 60px;
+}
+.scroll-outer::-webkit-scrollbar{height:6px}
+.scroll-outer::-webkit-scrollbar-track{background:transparent}
+.scroll-outer::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* ── SWIMLANE CONTAINER ── */
+.swimlane-wrap{
+  display:inline-flex;
+  flex-direction:column;
+  min-width:max-content;
+}
+
+/* ── LANE ── */
+.lane{
+  display:flex;
+  align-items:stretch;
+  border-bottom:1px solid var(--border);
+}
+.lane:last-child{border-bottom:none}
+
+.lane-label{
+  width:110px;
+  flex-shrink:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:16px 8px;
+  border-right:2px solid;
+  writing-mode:vertical-rl;
+  text-orientation:mixed;
+  gap:8px;
+  position:sticky;left:0;z-index:50;
+}
+.lane-label.blip{
+  background:var(--blip-light);
+  border-color:var(--blip);
+}
+.lane-label.sf{
+  background:var(--sf-light);
+  border-color:var(--sf);
+}
+.lane-label.ia{
+  background:var(--ia-light);
+  border-color:var(--ia);
+}
+.lane-label.sap{
+  background:var(--sap-light);
+  border-color:var(--sap);
+}
+
+.lane-icon{
+  font-size:20px;
+  margin-bottom:4px;
+  writing-mode:horizontal-tb;
+}
+.lane-name{
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  writing-mode:vertical-rl;
+  transform:rotate(180deg);
+}
+.lane-name.blip{color:var(--blip-dark)}
+.lane-name.sf  {color:var(--sf-dark)}
+.lane-name.ia  {color:#4b2ea8}
+.lane-name.sap {color:#8a5800}
+
+/* ── LANE CONTENT ── */
+.lane-content{
+  flex:1;
+  display:flex;
+  align-items:center;
+  padding:20px 0;
+  min-height:130px;
+  position:relative;
+  padding-left:var(--gap);
+  gap:0;
+}
+
+/* ── COLUMN SLOTS ── */
+/* Each "column" in the flow is a fixed-width slot.
+   We use absolute positioning to place nodes in columns. */
+.lane-content{
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:var(--col);
+  column-gap:var(--gap);
+  align-items:center;
+  padding:20px 20px 20px var(--gap);
+}
+
+/* Empty cell */
+.cell{
+  width:var(--col);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+}
+.cell.empty{}
+
+/* ── NODE ── */
+.node{
+  width:100%;
+  background:var(--white);
+  border:1.5px solid var(--border);
+  border-radius:10px;
+  padding:12px 14px;
+  cursor:pointer;
+  transition:box-shadow .18s, transform .18s, border-color .18s;
+  position:relative;
+  z-index:2;
+}
+.node:hover{
+  transform:translateY(-2px);
+  box-shadow:0 6px 24px rgba(0,0,0,0.1);
+}
+.node-sys{
+  font-family:var(--mono);
+  font-size:9px;
+  font-weight:500;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  margin-bottom:6px;
+  display:flex;align-items:center;gap:5px;
+}
+.node-sys::before{
+  content:'';width:6px;height:6px;border-radius:50%;flex-shrink:0;
+}
+.node-title{font-size:12px;font-weight:600;line-height:1.3;margin-bottom:3px}
+.node-sub  {font-size:10px;color:var(--ink3);line-height:1.4;font-family:var(--mono)}
+
+/* System-specific node styles */
+.node.blip  {border-color:rgba(0,192,127,.3)}
+.node.blip .node-sys{color:var(--blip-dark)}
+.node.blip .node-sys::before{background:var(--blip)}
+.node.blip:hover{border-color:var(--blip);box-shadow:0 6px 24px rgba(0,192,127,.18)}
+
+.node.sf    {border-color:rgba(0,112,210,.3)}
+.node.sf .node-sys{color:var(--sf-dark)}
+.node.sf .node-sys::before{background:var(--sf)}
+.node.sf:hover{border-color:var(--sf);box-shadow:0 6px 24px rgba(0,112,210,.18)}
+
+.node.ia    {border-color:rgba(124,90,240,.3)}
+.node.ia .node-sys{color:#4b2ea8}
+.node.ia .node-sys::before{background:var(--ia)}
+.node.ia:hover{border-color:var(--ia);box-shadow:0 6px 24px rgba(124,90,240,.18)}
+
+.node.sap   {border-color:rgba(245,166,35,.35)}
+.node.sap .node-sys{color:#8a5800}
+.node.sap .node-sys::before{background:var(--sap)}
+.node.sap:hover{border-color:var(--sap);box-shadow:0 6px 24px rgba(245,166,35,.2)}
+
+.node.green {border-color:rgba(34,197,94,.35);background:var(--green-light)}
+.node.green .node-sys{color:#15803d}
+.node.green .node-sys::before{background:var(--green)}
+.node.red   {border-color:rgba(239,68,68,.3);background:var(--red-light)}
+.node.red .node-sys{color:#b91c1c}
+.node.red .node-sys::before{background:var(--red)}
+.node.amber {border-color:rgba(245,158,11,.35);background:var(--amber-light)}
+.node.amber .node-sys{color:#92400e}
+.node.amber .node-sys::before{background:var(--amber)}
+
+/* ── PARALLEL BADGE ── */
+.par-badge{
+  position:absolute;top:-10px;right:8px;
+  font-size:9px;font-family:var(--mono);font-weight:500;
+  background:var(--ink);color:var(--white);
+  padding:2px 6px;border-radius:3px;
+  letter-spacing:.04em;
+  white-space:nowrap;
+}
+
+/* ── HORIZONTAL CONNECTOR WITHIN LANE ── */
+/* We draw SVG connectors between cells via JS */
+
+/* ── VERTICAL (CROSS-LANE) CONNECTOR ── */
+/* Drawn by JS into the SVG overlay */
+
+/* ── SVG OVERLAY ── */
+.svg-overlay{
+  position:absolute;
+  top:0;left:0;
+  width:100%;height:100%;
+  pointer-events:none;
+  overflow:visible;
+}
+
+/* ── DECISION DIAMOND ── */
+.diamond-cell{
+  width:var(--col);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+}
+.diamond-shape{
+  width:100px;height:52px;
+  background:var(--white);
+  border:1.5px solid var(--border);
+  border-radius:6px;
+  transform:rotate(45deg) scale(.72);
+  position:relative;
+  transition:border-color .18s;
+  cursor:pointer;
+}
+.diamond-shape:hover{border-color:var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.1)}
+.diamond-text{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  transform:rotate(-45deg) scale(1.39);
+  font-size:10px;font-weight:700;
+  text-align:center;line-height:1.2;
+  color:var(--ink);
+  padding:0 4px;
+  pointer-events:none;
+}
+.decision-label{
+  position:absolute;
+  font-size:9px;font-family:var(--mono);
+  color:var(--ink3);
+  white-space:nowrap;
+}
+
+/* ── PHASE DIVIDER ── */
+.phase-divider{
+  display:flex;
+  align-items:stretch;
+  background:var(--bg2);
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+}
+.phase-div-spacer{
+  width:110px;flex-shrink:0;
+  border-right:2px solid var(--border);
+  background:var(--bg2);
+  position:sticky;left:0;z-index:50;
+}
+.phase-div-content{
+  flex:1;
+  padding:6px 20px 6px var(--gap);
+  display:flex;align-items:center;gap:10px;
+}
+.phase-num{
+  font-family:var(--mono);font-size:10px;
+  color:var(--ink3);
+  background:var(--white);
+  border:1px solid var(--border);
+  width:22px;height:22px;
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:500;
+  flex-shrink:0;
+}
+.phase-name{
+  font-size:11px;font-weight:600;
+  letter-spacing:.04em;color:var(--ink2);
+  text-transform:uppercase;
+}
+.phase-divline{height:1px;flex:1;background:var(--border);opacity:.5}
+
+/* ── COLUMN HEADER ── */
+.col-header-row{
+  display:flex;
+  align-items:stretch;
+}
+.col-header-spacer{
+  width:110px;flex-shrink:0;
+  border-right:2px solid var(--border);
+  background:var(--white);
+  position:sticky;left:0;z-index:50;
+}
+.col-header-content{
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:var(--col);
+  column-gap:var(--gap);
+  padding:12px 20px 12px var(--gap);
+  background:var(--white);
+  border-bottom:2px solid var(--border);
+  flex:1;
+}
+.col-label{
+  font-size:9px;font-family:var(--mono);
+  color:var(--ink3);text-transform:uppercase;
+  letter-spacing:.1em;
+  text-align:center;
+  padding:0 4px;
+}
+
+/* ── MODAL ── */
+.overlay{
+  position:fixed;inset:0;
+  background:rgba(26,25,23,.55);
+  backdrop-filter:blur(4px);
+  z-index:500;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;
+  transition:opacity .2s;
+}
+.overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--white);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:28px;
+  max-width:400px;width:90%;
+  transform:translateY(8px);
+  transition:transform .2s;
+  box-shadow:0 20px 60px rgba(0,0,0,.15);
+}
+.overlay.open .modal{transform:translateY(0)}
+.modal-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:10px;font-family:var(--mono);font-weight:500;
+  padding:4px 10px;border-radius:100px;border:1px solid;
+  margin-bottom:14px;
+}
+.modal h3{font-size:16px;font-weight:700;margin-bottom:8px}
+.modal p{font-size:13px;color:var(--ink2);line-height:1.65}
+.modal-close{
+  margin-top:20px;
+  padding:8px 18px;
+  border-radius:8px;
+  border:1.5px solid var(--border);
+  background:transparent;
+  color:var(--ink3);
+  font-size:11px;font-family:var(--mono);
+  cursor:pointer;
+  transition:all .15s;
+}
+.modal-close:hover{border-color:var(--ink);color:var(--ink)}
+
+/* ── FLOW ENTRY LABEL ── */
+.entry-label{
+  font-size:10px;font-family:var(--mono);
+  color:var(--ink3);
+  text-align:center;
+  padding:4px;
+  border:1px dashed var(--border);
+  border-radius:6px;
+  width:100%;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <h1>Fluxo de Prospecção Comercial</h1>
+    <span class="htag">Swimlane</span>
+  </div>
+  <div class="pills">
+    <span class="pill pill-blip">💬 Blip / WhatsApp</span>
+    <span class="pill pill-sf">☁️ Salesforce CRM</span>
+    <span class="pill pill-ia">🤖 Agente IA SDR</span>
+    <span class="pill pill-sap">⚙️ SAP ERP</span>
+    <span class="pill pill-par">⇄ Ações paralelas</span>
+  </div>
+</header>
+
+<div class="scroll-outer">
+<div class="swimlane-wrap" id="sw">
+
+<!-- ══ COL HEADERS ══ -->
+<div class="col-header-row">
+  <div class="col-header-spacer"></div>
+  <div class="col-header-content" id="col-headers">
+    <!-- filled by JS -->
+  </div>
+</div>
+
+<!-- ══ PHASE 1: ENTRADA ══ -->
+<div class="phase-divider">
+  <div class="phase-div-spacer"></div>
+  <div class="phase-div-content">
+    <div class="phase-num">1</div>
+    <span class="phase-name">Entrada do Lead</span>
+    <div class="phase-divline"></div>
+  </div>
+</div>
+
+<!-- LANE BLIP: Entrada -->
+<div class="lane" id="lane-blip-1">
+  <div class="lane-label blip">
+    <div class="lane-icon">💬</div>
+    <div class="lane-name blip">Blip</div>
+  </div>
+  <div class="lane-content" id="lc-blip-1">
+    <!-- col 0 -->
+    <div class="cell">
+      <div class="node blip" data-modal="fontes">
+        <div class="node-sys">Blip · Entrada</div>
+        <div class="node-title">Lead entra no WhatsApp</div>
+        <div class="node-sub">Orgânico / Lead Ads / Site</div>
+      </div>
+    </div>
+    <!-- col 1 -->
+    <div class="cell">
+      <div class="node blip" data-modal="chatbot">
+        <div class="node-sys">Blip · Chatbot</div>
+        <div class="node-title">Fluxo do chatbot</div>
+        <div class="node-sub">CPF/CNPJ, nome, cargo,<br>e-mail, CEP</div>
+      </div>
+    </div>
+    <!-- col 2: empty (CRM integra simultaneamente) -->
+    <div class="cell empty"></div>
+    <!-- col 3: Agente IA -->
+    <div class="cell">
+      <div class="node ia" data-modal="sdr">
+        <div class="node-sys">IA SDR · Blip</div>
+        <div class="node-title">Qualificação com IA SDR</div>
+        <div class="node-sub">Produtos, qtd., volume<br>mínimo / região</div>
+      </div>
+    </div>
+    <!-- col 4: decisão -->
+    <div class="cell diamond-cell" id="diamond-qual">
+      <div class="diamond-shape" data-modal="dec-qual">
+        <div class="diamond-text">Qualifi&shy;cado?</div>
+      </div>
+      <span class="decision-label" style="bottom:-16px;left:50%;transform:translateX(-50%)">decisão</span>
+    </div>
+    <!-- col 5: SIM → transferência -->
+    <div class="cell">
+      <div class="node blip" data-modal="transferencia">
+        <div class="node-sys">Blip · Atendimento</div>
+        <div class="node-title">Transferência ao vendedor</div>
+        <div class="node-sub">IA encaminha conversa<br>para humano</div>
+      </div>
+    </div>
+    <!-- col 6: empty placeholder -->
+    <div class="cell empty"></div>
+    <!-- col 7: rascunho -->
+    <div class="cell">
+      <div class="node blip" data-modal="rascunho">
+        <div class="node-sys">Blip · Proposta</div>
+        <div class="node-title">Rascunho (PDF) enviado</div>
+        <div class="node-sub">Vendedor envia proposta<br>ao cliente via chat</div>
+      </div>
+    </div>
+    <!-- col 8: decisão aprovação -->
+    <div class="cell diamond-cell" id="diamond-aprov">
+      <div class="diamond-shape" data-modal="dec-aprov">
+        <div class="diamond-text">Apro&shy;vado?</div>
+      </div>
+      <span class="decision-label" style="bottom:-16px;left:50%;transform:translateX(-50%)">decisão</span>
+    </div>
+    <!-- col 9: pós-venda -->
+    <div class="cell">
+      <div class="node blip" data-modal="pos-venda">
+        <div class="node-sys">Blip · Pós-venda</div>
+        <div class="node-title">Acompanhamento</div>
+        <div class="node-sub">Ticket aberto<br>até 7 dias</div>
+      </div>
+    </div>
+    <!-- col 10: tag + encerramento -->
+    <div class="cell">
+      <div class="node blip" data-modal="tag-enc" style="position:relative">
+        <div class="par-badge">⇄ paralelo</div>
+        <div class="node-sys">Blip · Encerramento</div>
+        <div class="node-title">Tag de encerramento</div>
+        <div class="node-sub">Aplicada no ticket<br>antes de fechar</div>
+      </div>
+    </div>
+    <!-- col 11: FIM -->
+    <div class="cell">
+      <div class="node" style="border-color:#ccc;background:#fafaf8">
+        <div class="node-sys" style="color:#888"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#aaa;margin-right:5px"></span>Fim</div>
+        <div class="node-title">Ticket encerrado</div>
+        <div class="node-sub">Blip finalizado</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LANE BLIP: NÃO qualificado -->
+<div class="lane" id="lane-blip-nq" style="min-height:100px">
+  <div class="lane-label blip" style="opacity:.6">
+    <div class="lane-icon" style="font-size:14px">🚫</div>
+    <div class="lane-name blip" style="font-size:9px">Blip · Não qualif.</div>
+  </div>
+  <div class="lane-content" id="lc-blip-nq">
+    <!-- cols 0-3 empty -->
+    <div class="cell empty"></div>
+    <div class="cell empty"></div>
+    <div class="cell empty"></div>
+    <div class="cell empty"></div>
+    <!-- col 4: decisão shadow -->
+    <div class="cell empty"></div>
+    <!-- col 5: tag desq -->
+    <div class="cell">
+      <div class="node red" data-modal="tag-desq">
+        <div class="node-sys" style="color:#b91c1c"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);margin-right:5px"></span>Blip · Encerramento</div>
+        <div class="node-title">Tag de encerramento</div>
+        <div class="node-sub">Motivo de<br>desqualificação</div>
+      </div>
+    </div>
+    <!-- cols 6-11 empty -->
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+  </div>
+</div>
+
+<!-- LANE BLIP: NÃO aprovado -->
+<div class="lane" id="lane-blip-na" style="min-height:90px">
+  <div class="lane-label blip" style="opacity:.55">
+    <div class="lane-icon" style="font-size:14px">❌</div>
+    <div class="lane-name blip" style="font-size:9px">Blip · Não aprovado</div>
+  </div>
+  <div class="lane-content" id="lc-blip-na">
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <!-- col 8: decisão aprov shadow -->
+    <div class="cell empty"></div>
+    <!-- col 9: sem resposta -->
+    <div class="cell">
+      <div class="node red" data-modal="perdido-blip">
+        <div class="node-sys" style="color:#b91c1c"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);margin-right:5px"></span>Blip · Encerramento</div>
+        <div class="node-title">Ticket encerrado</div>
+        <div class="node-sub">Sem resposta ou<br>recusado</div>
+      </div>
+    </div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+  </div>
+</div>
+
+<!-- ══ PHASE DIVIDER: SF ══ -->
+<div class="phase-divider">
+  <div class="phase-div-spacer"></div>
+  <div class="phase-div-content">
+    <div class="phase-num">2</div>
+    <span class="phase-name">Salesforce CRM</span>
+    <div class="phase-divline"></div>
+  </div>
+</div>
+
+<!-- LANE SF: main -->
+<div class="lane" id="lane-sf-1">
+  <div class="lane-label sf">
+    <div class="lane-icon">☁️</div>
+    <div class="lane-name sf">Salesforce</div>
+  </div>
+  <div class="lane-content" id="lc-sf-1">
+    <!-- col 0-1 empty -->
+    <div class="cell empty"></div>
+    <div class="cell empty"></div>
+    <!-- col 2: lead criado (paralelo ao chatbot completar) -->
+    <div class="cell">
+      <div class="node sf" data-modal="crm-lead" style="position:relative">
+        <div class="par-badge">⇄ paralelo</div>
+        <div class="node-sys">Salesforce · Lead</div>
+        <div class="node-title">Lead criado no CRM</div>
+        <div class="node-sub">Via integração<br>automática Blip→SF</div>
+      </div>
+    </div>
+    <!-- col 3 empty -->
+    <div class="cell empty"></div>
+    <!-- col 4 empty (decisão) -->
+    <div class="cell empty"></div>
+    <!-- col 5: Lead qualificado (paralelo ao SDR) -->
+    <div class="cell">
+      <div class="node sf" data-modal="crm-qual" style="position:relative">
+        <div class="par-badge">⇄ paralelo</div>
+        <div class="node-sys">Salesforce · Lead</div>
+        <div class="node-title">Lead qualificado</div>
+        <div class="node-sub">Status atualizado<br>no Salesforce</div>
+      </div>
+    </div>
+    <!-- col 6: Lead→Conta -->
+    <div class="cell">
+      <div class="node sf" data-modal="conta-sf">
+        <div class="node-sys">Salesforce · Conta</div>
+        <div class="node-title">Lead → Conta</div>
+        <div class="node-sub">Vendedor converte<br>e cria oportunidade</div>
+      </div>
+    </div>
+    <!-- col 7 empty (rascunho) -->
+    <div class="cell empty"></div>
+    <!-- col 8 empty (decisão) -->
+    <div class="cell empty"></div>
+    <!-- col 9: Fechado e ganho -->
+    <div class="cell">
+      <div class="node green" data-modal="fechado-ganho" style="position:relative">
+        <div class="par-badge" style="background:var(--green)">⇄ paralelo</div>
+        <div class="node-sys" style="color:#15803d"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:5px"></span>Salesforce · Oportunidade</div>
+        <div class="node-title">Fechado e ganho</div>
+        <div class="node-sub">Rascunho encerrado<br>+ Pedido gerado</div>
+      </div>
+    </div>
+    <!-- col 10: empty -->
+    <div class="cell empty"></div>
+    <!-- col 11: empty -->
+    <div class="cell empty"></div>
+  </div>
+</div>
+
+<!-- LANE SF: NÃO qualificado -->
+<div class="lane" id="lane-sf-nq" style="min-height:100px">
+  <div class="lane-label sf" style="opacity:.6">
+    <div class="lane-icon" style="font-size:14px">🚫</div>
+    <div class="lane-name sf" style="font-size:9px">SF · Não qualif.</div>
+  </div>
+  <div class="lane-content" id="lc-sf-nq">
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div>
+    <!-- col 5: desqualificado no CRM (paralelo à tag Blip) -->
+    <div class="cell">
+      <div class="node red" data-modal="crm-desq" style="position:relative">
+        <div class="par-badge" style="background:var(--red)">⇄ paralelo</div>
+        <div class="node-sys" style="color:#b91c1c"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);margin-right:5px"></span>Salesforce · Lead</div>
+        <div class="node-title">Lead desqualificado</div>
+        <div class="node-sub">Motivo registrado<br>no CRM</div>
+      </div>
+    </div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+  </div>
+</div>
+
+<!-- LANE SF: NÃO aprovado -->
+<div class="lane" id="lane-sf-na" style="min-height:90px">
+  <div class="lane-label sf" style="opacity:.55">
+    <div class="lane-icon" style="font-size:14px">❌</div>
+    <div class="lane-name sf" style="font-size:9px">SF · Não aprovado</div>
+  </div>
+  <div class="lane-content" id="lc-sf-na">
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div>
+    <!-- col 9: fechado e perdido -->
+    <div class="cell">
+      <div class="node red" data-modal="fechado-perdido">
+        <div class="node-sys" style="color:#b91c1c"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red);margin-right:5px"></span>Salesforce · Oportunidade</div>
+        <div class="node-title">Fechado e perdido</div>
+        <div class="node-sub">CRM atualizado<br>Não aprovado / +15 dias</div>
+      </div>
+    </div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+  </div>
+</div>
+
+<!-- ══ PHASE DIVIDER: SAP ══ -->
+<div class="phase-divider">
+  <div class="phase-div-spacer"></div>
+  <div class="phase-div-content">
+    <div class="phase-num">3</div>
+    <span class="phase-name">SAP ERP</span>
+    <div class="phase-divline"></div>
+  </div>
+</div>
+
+<!-- LANE SAP -->
+<div class="lane" id="lane-sap">
+  <div class="lane-label sap">
+    <div class="lane-icon">⚙️</div>
+    <div class="lane-name sap">SAP ERP</div>
+  </div>
+  <div class="lane-content" id="lc-sap">
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+    <div class="cell empty"></div>
+    <!-- col 9: OV SAP (paralelo ao fechado e ganho SF) -->
+    <div class="cell">
+      <div class="node sap" data-modal="sap" style="position:relative">
+        <div class="par-badge" style="background:var(--sap);color:#fff">⇄ paralelo</div>
+        <div class="node-sys">SAP · ERP</div>
+        <div class="node-title">Ordem de Venda (OV)</div>
+        <div class="node-sub">Integração CRM→SAP<br>OV gerada automaticamente</div>
+      </div>
+    </div>
+    <div class="cell empty"></div><div class="cell empty"></div>
+  </div>
+</div>
+
+</div><!-- end swimlane-wrap -->
+</div><!-- end scroll-outer -->
+
+<!-- SVG overlay lives INSIDE scroll-outer so coords are relative to it -->
+
+
+<!-- MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div id="m-badge" class="modal-badge"></div>
+    <h3 id="m-title"></h3>
+    <p id="m-body"></p>
+    <button class="modal-close" onclick="closeModal()">Fechar</button>
+  </div>
+</div>
+
+<script>
+// ── INJECT SVG INSIDE .scroll-outer so it scrolls with content ──
+const scrollOuter = document.querySelector('.scroll-outer');
+scrollOuter.style.position = 'relative';
+const svgEl = document.createElementNS('http://www.w3.org/2000/svg','svg');
+svgEl.id = 'arrows-svg';
+svgEl.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:15;overflow:visible';
+scrollOuter.appendChild(svgEl);
+
+// ── COLUMN LABELS ──
+const COL_LABELS = [
+  'Entrada','Chatbot','Integração','IA SDR','Decisão\nQualif.','Ação\nQualificado','Atend.\nVendedor','Proposta\nRascunho','Decisão\nAprov.','Fechamento\n& Pedido','Encerramento','Fim'
+];
+const colHeaders = document.getElementById('col-headers');
+COL_LABELS.forEach(l => {
+  const d = document.createElement('div');
+  d.className = 'col-label';
+  d.textContent = l;
+  colHeaders.appendChild(d);
+});
+
+// ── MODAL DATA ──
+const MODALS = {
+  fontes: {
+    badge:'💬 Blip · Entrada', bc:'var(--blip-mid)', bbc:'var(--blip-dark)', bbi:'1px solid rgba(0,192,127,.4)',
+    title:'Entrada do Lead no WhatsApp',
+    body:'O lead pode chegar de três origens: organicamente (SEO, indicações), via Instagram Lead Ads (formulários nativos do app) ou pelo formulário do site. Todas as origens convergem para o WhatsApp gerenciado pela Blip.'
+  },
+  chatbot: {
+    badge:'💬 Blip · Chatbot', bc:'var(--blip-mid)', bbc:'var(--blip-dark)', bbi:'1px solid rgba(0,192,127,.4)',
+    title:'Fluxo do Chatbot',
+    body:'O chatbot coleta os dados cadastrais do lead: CPF ou CNPJ, nome completo, cargo, e-mail corporativo e CEP. As informações são validadas em tempo real. Ao concluir, dispara a integração com o Salesforce automaticamente.'
+  },
+  sdr: {
+    badge:'🤖 IA SDR · Qualificação', bc:'var(--ia-mid)', bbc:'#4b2ea8', bbi:'1px solid rgba(124,90,240,.4)',
+    title:'Agente IA SDR',
+    body:'O Agente de IA SDR qualifica o lead com base em regras predefinidas: pergunta os produtos de interesse e as quantidades desejadas, e verifica se o volume do pedido atinge o volume mínimo de entrega para a região do CEP informado.'
+  },
+  'dec-qual': {
+    badge:'⬦ Decisão', bc:'#f5f5f0', bbc:'#555', bbi:'1px solid #ccc',
+    title:'Decisão: Qualificado?',
+    body:'Se o lead atende ao volume mínimo e os produtos estão disponíveis para a região, ele é qualificado e o fluxo segue. Caso contrário, o lead é desqualificado e o fluxo é encerrado com o motivo registrado em ambos os sistemas.'
+  },
+  transferencia: {
+    badge:'💬 Blip · Atendimento', bc:'var(--blip-mid)', bbc:'var(--blip-dark)', bbi:'1px solid rgba(0,192,127,.4)',
+    title:'Transferência ao Vendedor',
+    body:'O Agente IA encaminha o atendimento na Blip para um vendedor humano com todo o contexto da conversa. O vendedor recebe as informações do lead e as respostas coletadas pelo chatbot e pelo SDR.'
+  },
+  rascunho: {
+    badge:'💬 Blip · Proposta', bc:'var(--blip-mid)', bbc:'var(--blip-dark)', bbi:'1px solid rgba(0,192,127,.4)',
+    title:'Rascunho do Pedido',
+    body:'O vendedor gera o orçamento no Salesforce e envia o PDF do rascunho ao cliente via Blip/WhatsApp. O cliente analisa itens, quantidades e valores.'
+  },
+  'dec-aprov': {
+    badge:'⬦ Decisão', bc:'#f5f5f0', bbc:'#555', bbi:'1px solid #ccc',
+    title:'Decisão: Aprovado pelo cliente?',
+    body:'Se o cliente aprova o orçamento, o rascunho é convertido em pedido. Se recusar ou não responder por mais de 15 dias, o registro é encerrado como Fechado e Perdido em ambos os sistemas.'
+  },
+  'pos-venda': {
+    badge:'💬 Blip · Pós-venda', bc:'var(--blip-mid)', bbc:'var(--blip-dark)', bbi:'1px solid rgba(0,192,127,.4)',
+    title:'Acompanhamento Pós-venda',
+    body:'Após o fechamento, o ticket pode ser mantido aberto na Blip por até 7 dias para acompanhamento pós-venda do cliente. O atendente pode encerrar antes caso não haja necessidade.'
+  },
+  'tag-enc': {
+    badge:'💬 Blip · Encerramento', bc:'var(--blip-mid)', bbc:'var(--blip-dark)', bbi:'1px solid rgba(0,192,127,.4)',
+    title:'Tag de Encerramento na Blip',
+    body:'Antes de fechar o ticket, o atendente aplica a tag de encerramento correspondente ao resultado (ex: "pedido fechado", "cliente satisfeito"). Essa tag também alimenta relatórios e métricas de atendimento.'
+  },
+  'tag-desq': {
+    badge:'🚫 Blip · Desqualificação', bc:'var(--red-light)', bbc:'#b91c1c', bbi:'1px solid rgba(239,68,68,.4)',
+    title:'Tag de Encerramento — Desqualificado',
+    body:'Quando o lead é desqualificado, a tag correspondente ao motivo de desqualificação é aplicada na Blip (ex: "volume insuficiente", "fora da área de entrega"). Essa tag é o gatilho que alimenta o motivo no Salesforce.'
+  },
+  'perdido-blip': {
+    badge:'❌ Blip · Encerramento', bc:'var(--red-light)', bbc:'#b91c1c', bbi:'1px solid rgba(239,68,68,.4)',
+    title:'Ticket Encerrado — Não aprovado',
+    body:'Quando o cliente recusa o orçamento ou o rascunho fica parado por mais de 15 dias, o ticket na Blip é encerrado como perdido.'
+  },
+  'crm-lead': {
+    badge:'☁️ Salesforce · Lead', bc:'var(--sf-mid)', bbc:'var(--sf-dark)', bbi:'1px solid rgba(0,112,210,.4)',
+    title:'Lead criado no Salesforce',
+    body:'Ação paralela ao chatbot: ao concluir o preenchimento dos dados na Blip, a integração cria automaticamente o registro de Lead no Salesforce com todos os dados coletados. Acontece simultaneamente ao envio para o IA SDR.'
+  },
+  'crm-qual': {
+    badge:'☁️ Salesforce · Lead', bc:'var(--sf-mid)', bbc:'var(--sf-dark)', bbi:'1px solid rgba(0,112,210,.4)',
+    title:'Lead Qualificado no Salesforce',
+    body:'Ação paralela à transferência na Blip: ao qualificar o lead, o status no Salesforce é atualizado para Qualificado com os dados de produtos, quantidades e região obtidos pelo Agente IA SDR.'
+  },
+  'conta-sf': {
+    badge:'☁️ Salesforce · Conta', bc:'var(--sf-mid)', bbc:'var(--sf-dark)', bbi:'1px solid rgba(0,112,210,.4)',
+    title:'Lead convertido em Conta',
+    body:'O vendedor acessa o Salesforce e converte o Lead em Conta. Isso habilita a criação de oportunidades e a geração do orçamento (rascunho de pedido).'
+  },
+  'fechado-ganho': {
+    badge:'✅ Salesforce · Oportunidade', bc:'var(--green-light)', bbc:'#15803d', bbi:'1px solid rgba(34,197,94,.4)',
+    title:'Fechado e Ganho + Pedido',
+    body:'Ação paralela ao aceite do cliente: o rascunho é encerrado como Fechado e Ganho no Salesforce, e é convertido em um Pedido formal. Esse pedido dispara a integração com o SAP para geração da Ordem de Venda.'
+  },
+  'crm-desq': {
+    badge:'🚫 Salesforce · Lead', bc:'var(--red-light)', bbc:'#b91c1c', bbi:'1px solid rgba(239,68,68,.4)',
+    title:'Lead Desqualificado no CRM',
+    body:'Ação paralela à tag na Blip: o lead é marcado como Desqualificado no Salesforce com o motivo correspondente à tag de encerramento aplicada na Blip (ex: volume insuficiente, fora de área).'
+  },
+  'fechado-perdido': {
+    badge:'❌ Salesforce · Oportunidade', bc:'var(--red-light)', bbc:'#b91c1c', bbi:'1px solid rgba(239,68,68,.4)',
+    title:'Fechado e Perdido',
+    body:'Quando o cliente não aprova o orçamento ou quando o rascunho fica sem resposta por mais de 15 dias, a oportunidade é encerrada como Fechado e Perdido no Salesforce.'
+  },
+  sap: {
+    badge:'⚙️ SAP ERP · OV', bc:'var(--sap-mid)', bbc:'#8a5800', bbi:'1px solid rgba(245,166,35,.4)',
+    title:'Ordem de Venda no SAP',
+    body:'Ação paralela ao fechamento no Salesforce: a integração CRM→SAP gera automaticamente uma Ordem de Venda (OV) no SAP ERP com base nos dados do pedido aprovado. A OV dispara o processo logístico e financeiro na empresa.'
+  },
+};
+
+function openModal(key) {
+  const d = MODALS[key]; if(!d) return;
+  const badge = document.getElementById('m-badge');
+  badge.textContent = d.badge;
+  badge.style.background = d.bc;
+  badge.style.color = d.bbc;
+  badge.style.border = d.bbi;
+  document.getElementById('m-title').textContent = d.title;
+  document.getElementById('m-body').textContent = d.body;
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+document.getElementById('overlay').addEventListener('click', e => { if(e.target===e.currentTarget) closeModal(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+document.querySelectorAll('[data-modal]').forEach(el => el.addEventListener('click',()=>openModal(el.dataset.modal)));
+
+// ── ARROW SYSTEM ──
+// All coordinates are relative to .scroll-outer (the SVG parent)
+const svg = svgEl;
+
+// Setup defs once
+const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+svg.appendChild(defs);
+
+function ensureMarker(color, id){
+  if(defs.querySelector('#'+id)) return;
+  const m = document.createElementNS('http://www.w3.org/2000/svg','marker');
+  m.setAttribute('id',id); m.setAttribute('viewBox','0 0 10 10');
+  m.setAttribute('refX','9'); m.setAttribute('refY','5');
+  m.setAttribute('markerWidth','6'); m.setAttribute('markerHeight','6');
+  m.setAttribute('orient','auto-start-reverse');
+  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d','M1.5 1L8.5 5L1.5 9');
+  path.setAttribute('fill','none'); path.setAttribute('stroke',color);
+  path.setAttribute('stroke-width','1.6');
+  path.setAttribute('stroke-linecap','round'); path.setAttribute('stroke-linejoin','round');
+  m.appendChild(path); defs.appendChild(m);
+}
+
+// Get element rect relative to scroll-outer
+function relRect(el){
+  const outerRect = scrollOuter.getBoundingClientRect();
+  const elRect    = el.getBoundingClientRect();
+  return {
+    left:   elRect.left   - outerRect.left + scrollOuter.scrollLeft,
+    top:    elRect.top    - outerRect.top  + scrollOuter.scrollTop,
+    right:  elRect.right  - outerRect.left + scrollOuter.scrollLeft,
+    bottom: elRect.bottom - outerRect.top  + scrollOuter.scrollTop,
+    width:  elRect.width,
+    height: elRect.height,
+    cx:     elRect.left   - outerRect.left + scrollOuter.scrollLeft + elRect.width/2,
+    cy:     elRect.top    - outerRect.top  + scrollOuter.scrollTop  + elRect.height/2,
+  };
+}
+
+function getNodeEl(laneContentId, colIndex){
+  const lc = document.getElementById(laneContentId);
+  if(!lc) return null;
+  const cells = lc.querySelectorAll(':scope > .cell');
+  if(colIndex >= cells.length) return null;
+  return cells[colIndex].querySelector('.node, .diamond-shape');
+}
+
+function makeSVGPath(d, color, dashed, markerId){
+  const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d', d);
+  p.setAttribute('fill','none');
+  p.setAttribute('stroke', color);
+  p.setAttribute('stroke-width','1.8');
+  p.setAttribute('opacity','0.85');
+  if(dashed) p.setAttribute('stroke-dasharray','6 3');
+  if(markerId) p.setAttribute('marker-end','url(#'+markerId+')');
+  p.classList.add('drawn-arrow');
+  return p;
+}
+
+// ── HORIZONTAL connectors: within same lane, node-to-node ──
+// Format: [laneContentId, [colFrom, colTo, ...], color, dashed]
+const H_CONNECTIONS = [
+  // Blip main lane: 0→1→3→4→5→6 (skip col2 which is empty SF slot)→7→8→9→10→11
+  ['lc-blip-1', [0,1], '#00c07f', false],
+  ['lc-blip-1', [1,3], '#00c07f', false],
+  ['lc-blip-1', [3,4], '#00c07f', false],
+  ['lc-blip-1', [5,6], '#00c07f', false],
+  ['lc-blip-1', [6,7], '#00c07f', false],
+  ['lc-blip-1', [7,8], '#00c07f', false],
+  ['lc-blip-1', [9,10],'#00c07f', false],
+  ['lc-blip-1', [10,11],'#00c07f', false],
+  // SF main lane: 2→5 (skip empties)→6→9
+  ['lc-sf-1',  [2,5],  '#0070d2', false],
+  ['lc-sf-1',  [5,6],  '#0070d2', false],
+  ['lc-sf-1',  [6,9],  '#0070d2', false],
+];
+
+// ── CROSS-LANE connectors: between nodes in different lanes ──
+// Format: [fromLane, fromCol, toLane, toCol, color, dashed, label?]
+const V_CONNECTIONS = [
+  // Chatbot(blip,1) → Lead criado SF(sf,2) — integration
+  ['lc-blip-1', 1, 'lc-sf-1',   2, '#0070d2', true,  'integração'],
+  // Decisão qualif(blip,4) → tag desq blip(blip-nq,5)
+  ['lc-blip-1', 4, 'lc-blip-nq',5, '#ef4444', false, 'não'],
+  // Decisão qualif(blip,4) → SF desq(sf-nq,5)
+  ['lc-blip-1', 4, 'lc-sf-nq',  5, '#ef4444', true,  ''],
+  // tag desq blip → SF desq (parallel)
+  ['lc-blip-nq',5, 'lc-sf-nq',  5, '#ef4444', true,  'paralelo'],
+  // Transferência(blip,5) → Lead qualif SF(sf,5) — parallel
+  ['lc-blip-1', 5, 'lc-sf-1',   5, '#0070d2', true,  'paralelo'],
+  // Blip transferencia(5)→SF conta(6)
+  ['lc-blip-1', 6, 'lc-sf-1',   6, '#0070d2', true,  'integração'],
+  // Decisão aprov(blip,8) → SF fechado ganho(sf,9) — sim
+  ['lc-blip-1', 8, 'lc-sf-1',   9, '#22c55e', false, 'sim'],
+  // SF fechado ganho(9) → SAP OV(sap,9) — integration
+  ['lc-sf-1',   9, 'lc-sap',    9, '#f5a623', true,  'integração'],
+  // Decisão aprov(blip,8) → blip perdido(blip-na,9)
+  ['lc-blip-1', 8, 'lc-blip-na',9, '#ef4444', false, 'não'],
+  // Decisão aprov(blip,8) → SF perdido(sf-na,9)
+  ['lc-blip-1', 8, 'lc-sf-na',  9, '#ef4444', true,  ''],
+];
+
+function drawAll(){
+  svg.querySelectorAll('.drawn-arrow,.arrow-label').forEach(e=>e.remove());
+
+  // Update SVG size to match scroll content
+  const sw = document.getElementById('sw');
+  const swRect = relRect(sw);
+  svg.setAttribute('width',  scrollOuter.scrollWidth);
+  svg.setAttribute('height', scrollOuter.scrollHeight);
+
+  // ── HORIZONTAL arrows ──
+  H_CONNECTIONS.forEach(([laneId, [c1, c2], color, dashed])=>{
+    const n1 = getNodeEl(laneId, c1);
+    const n2 = getNodeEl(laneId, c2);
+    if(!n1||!n2) return;
+    const mid = color.replace(/[^a-z0-9]/gi,'');
+    ensureMarker(color, 'mh'+mid);
+    const r1 = relRect(n1), r2 = relRect(n2);
+    // right edge of n1 → left edge of n2, straight horizontal
+    const x1 = r1.right, y1 = r1.cy;
+    const x2 = r2.left,  y2 = r2.cy;
+    // Bezier for slight curve
+    const mx = (x1+x2)/2;
+    const d = `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+    svg.appendChild(makeSVGPath(d, color, dashed, 'mh'+mid));
+  });
+
+  // ── VERTICAL / CROSS-LANE arrows ──
+  V_CONNECTIONS.forEach(([fromLane, fc, toLane, tc, color, dashed, label])=>{
+    const n1 = getNodeEl(fromLane, fc);
+    const n2 = getNodeEl(toLane, tc);
+    if(!n1||!n2) return;
+    const mid = color.replace(/[^a-z0-9]/gi,'');
+    ensureMarker(color, 'mv'+mid);
+    const r1 = relRect(n1), r2 = relRect(n2);
+
+    let d;
+    const sameCol = Math.abs(r1.cx - r2.cx) < 30;
+
+    if(sameCol){
+      // straight vertical
+      const x = r1.cx;
+      const y1 = r1.bottom + 2, y2 = r2.top - 2;
+      d = `M${x},${y1} L${x},${y2}`;
+    } else {
+      // L-shaped: down from n1 bottom, then across to n2 center x, then down to n2 top
+      const x1 = r1.cx, y1 = r1.bottom + 2;
+      const x2 = r2.cx, y2 = r2.top - 2;
+      const midY = (y1 + y2) / 2;
+      d = `M${x1},${y1} L${x1},${midY} L${x2},${midY} L${x2},${y2}`;
+    }
+
+    svg.appendChild(makeSVGPath(d, color, dashed, 'mv'+mid));
+
+    // Optional label
+    if(label){
+      const r1b = relRect(n1), r2b = relRect(n2);
+      const lx = sameCol ? r1b.cx + 4 : (r1b.cx + r2b.cx)/2 + 4;
+      const ly = sameCol ? (r1b.bottom + r2b.top)/2 : (r1b.bottom + r2b.top)/2;
+      const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+      t.setAttribute('x', lx); t.setAttribute('y', ly);
+      t.setAttribute('font-size','9'); t.setAttribute('font-family','JetBrains Mono, monospace');
+      t.setAttribute('fill', color); t.setAttribute('opacity','0.9');
+      t.classList.add('arrow-label');
+      t.textContent = label;
+      svg.appendChild(t);
+    }
+  });
+}
+
+// Redraw on any scroll or resize
+let raf;
+function schedDraw(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(drawAll); }
+scrollOuter.addEventListener('scroll', schedDraw, {passive:true});
+window.addEventListener('resize', schedDraw, {passive:true});
+// Draw after fonts + layout settle
+setTimeout(drawAll, 300);
+window.addEventListener('load', () => setTimeout(drawAll, 100));
+</script>
+</body>
+</html>
